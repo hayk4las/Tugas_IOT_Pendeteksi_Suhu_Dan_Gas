@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Gas & Temperature Dashboard</title>
+
+<!-- BOOTSTRAP -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+:root{
+  --bg-dark: radial-gradient(circle at top,#1e1e4f,#07071a);
+  --bg-light: linear-gradient(135deg,#f8f9fa,#dee2e6);
+  --glass-dark: rgba(255,255,255,.12);
+  --glass-light: rgba(255,255,255,.75);
+  --neon: 0 0 25px rgba(13,110,253,.6);
+}
+
+/* ===== BODY ===== */
+body{
+  min-height:100vh;
+  font-family:'Inter',system-ui;
+  transition:.4s;
+}
+body.dark{background:var(--bg-dark);color:#fff}
+body.light{background:var(--bg-light);color:#111}
+
+/* ===== GLASS ===== */
+.glass{
+  backdrop-filter:blur(20px);
+  border-radius:26px;
+  padding:28px;
+  transition:.4s;
+}
+body.dark .glass{
+  background:var(--glass-dark);
+  border:1px solid rgba(255,255,255,.25);
+}
+body.light .glass{
+  background:var(--glass-light);
+  border:1px solid rgba(0,0,0,.1);
+}
+
+/* ===== HEADER ===== */
+.header{text-align:center;margin-bottom:32px}
+.header h1{
+  font-size:clamp(1.8rem,4vw,2.6rem);
+  font-weight:900;
+}
+
+/* ===== SENSOR CARD ===== */
+.sensor-card{
+  height:240px;
+  text-align:center;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.sensor-card i{filter:drop-shadow(var(--neon))}
+.sensor-value{
+  font-size:clamp(2.2rem,5vw,3.3rem);
+  font-weight:900;
+}
+
+/* ===== STATUS ===== */
+.status-box{
+  height:130px;
+  border-radius:26px;
+  font-size:clamp(1.8rem,4vw,2.6rem);
+  font-weight:900;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.aman{background:#198754}
+.asap{background:#ffc107;color:#000}
+.gas{background:#dc3545}
+.pulse{animation:pulse 1.2s infinite}
+
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(220,53,69,.7)}
+  70%{box-shadow:0 0 0 30px rgba(220,53,69,0)}
+  100%{box-shadow:0 0 0 0 rgba(220,53,69,0)}
+}
+
+/* ===== PROGRESS ===== */
+.progress{
+  height:14px;
+  border-radius:12px;
+  overflow:hidden;
+}
+.progress-bar{
+  background:linear-gradient(90deg,#0d6efd,#20c997,#ffc107,#dc3545);
+  transition:width .6s ease;
+}
+
+/* ===== MEMBER ===== */
+.member-card i{
+  color:#0d6efd;
+  filter:drop-shadow(0 0 10px rgba(13,110,253,.6));
+}
+.member-card h6{font-weight:700;margin-top:10px}
+
+/* ===== RESPONSIVE MODE ===== */
+@media (max-width: 768px){
+  .container{padding:1rem}
+  .sensor-card{height:200px}
+  .glass{padding:22px}
+  .status-box{height:110px}
+}
+
+@media (max-width: 576px){
+  .sensor-card{height:190px}
+  .header p{font-size:.9rem}
+  .member-card{margin-bottom:10px}
+}
+</style>
+</head>
+
+<body class="dark">
+
+<div class="container py-4">
+
+  <!-- HEADER -->
+  <div class="header glass">
+    <h1>🚨 Smart Gas & Temperature</h1>
+    <p class="opacity-75">ESP32 • MQ2 • DHT22</p>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="row g-3">
+
+    <div class="col-lg-3 col-md-6 col-12">
+      <div class="glass sensor-card">
+        <i class="bi bi-thermometer-half fs-1"></i>
+        <div class="sensor-value"><span id="temp">--</span>°C</div>
+        <small class="opacity-75">Suhu</small>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 col-12">
+      <div class="glass sensor-card">
+        <i class="bi bi-droplet-half fs-1"></i>
+        <div class="sensor-value"><span id="hum">--</span>%</div>
+        <small class="opacity-75">Kelembapan</small>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 col-12">
+      <div class="glass sensor-card">
+        <i class="bi bi-cloud-fog2 fs-1"></i>
+        <div class="sensor-value" id="gasVal">0</div>
+        <small class="opacity-75">Asap / Gas</small>
+        <div class="progress mt-2">
+          <div class="progress-bar" id="gasBar"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-3 col-md-6 col-12">
+      <div class="glass">
+        <div class="status-box aman" id="statusBox">AMAN</div>
+      </div>
+    </div>
+
+  </div>
+
+  <p class="text-center mt-3 opacity-75">
+    Update terakhir: <span id="time">-</span>
+  </p>
+
+  <!-- ANGGOTA -->
+  <div class="glass mt-4">
+    <h4 class="fw-bold text-center mb-3">👥 Anggota Kelompok</h4>
+    <div class="row text-center">
+
+      <div class="col-md-4 col-12 member-card">
+        <i class="bi bi-person-circle fs-1"></i>
+        <h6>Haykal Aditya Saputra</h6>
+        <p class="opacity-75">23.240.0023</p>
+      </div>
+
+      <div class="col-md-4 col-12 member-card">
+        <i class="bi bi-person-circle fs-1"></i>
+        <h6>Rhico Adi Wira Kusuma</h6>
+        <p class="opacity-75">23.240.0038</p>
+      </div>
+
+      <div class="col-md-4 col-12 member-card">
+        <i class="bi bi-person-circle fs-1"></i>
+        <h6>Fareza Dava Rabbani</h6>
+        <p class="opacity-75">23.240.0057</p>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+const CHANNEL_ID=3212929;
+const READ_API_KEY="YWBKLH1YXH608MDZ";
+const url=`https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds/last.json?api_key=${READ_API_KEY}`;
+
+function loadData(){
+  fetch(url).then(r=>r.json()).then(d=>{
+    temp.innerText=parseFloat(d.field1).toFixed(1);
+    hum.innerText=parseFloat(d.field2).toFixed(1);
+    gasVal.innerText=parseInt(d.field3||0);
+    gasBar.style.width=Math.min(d.field3/5,100)+"%";
+
+    statusBox.className="status-box";
+    if(d.field4==0)statusBox.classList.add("aman"),statusBox.innerText="AMAN";
+    else if(d.field4==1)statusBox.classList.add("asap"),statusBox.innerText="ASAP";
+    else statusBox.classList.add("gas","pulse"),statusBox.innerText="GAS BAHAYA";
+
+    time.innerText=new Date(d.created_at).toLocaleString();
+  })
+}
+loadData();
+setInterval(loadData,3000);
+</script>
+
+</body>
+</html>
